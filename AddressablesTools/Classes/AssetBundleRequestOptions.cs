@@ -1,4 +1,4 @@
-﻿using AddressablesTools.Binary;
+using AddressablesTools.Binary;
 using System;
 using System.Buffers.Binary;
 using System.Text.Encodings.Web;
@@ -136,6 +136,12 @@ namespace AddressablesTools.Classes
                     if (jsonObj.ContainsKey(name))
                         result[name] = jsonObj[name]?.DeepClone();
                 }
+                if (!result.ContainsKey("m_Crc") && Crc != 0)
+                    result["m_Crc"] = Crc;
+                if (!result.ContainsKey("m_Hash") && Hash != null)
+                    result["m_Hash"] = Hash;
+                if (!result.ContainsKey("m_BundleSize") && BundleSize != 0)
+                    result["m_BundleSize"] = BundleSize;
                 return result.ToJsonString(options);
             }
             return JsonSerializer.Serialize(jsonObj, options);

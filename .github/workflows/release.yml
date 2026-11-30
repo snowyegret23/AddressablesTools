@@ -61,7 +61,7 @@ jobs:
             $output = & (Join-Path $publishDir $executable)
             if ($LASTEXITCODE -ne 0) { throw "Smoke test failed for $name" }
             $output | Write-Output
-            if ($output -notcontains 'modes: searchasset, patchcrc') { throw "Unexpected CLI output for $name" }
+            if ($output -notcontains 'modes: searchasset, patchcrc, patchbundle') { throw "Unexpected CLI output for $name" }
             $runtimeLibrary = if ($IsWindows) { 'coreclr.dll' } else { 'libcoreclr.so' }
             if ($package.SelfContained -eq 'true' -and -not (Test-Path -LiteralPath (Join-Path $publishDir $runtimeLibrary))) {
               throw "The self-contained package is missing the .NET runtime: $name"
@@ -151,7 +151,7 @@ jobs:
             }
           }
           if ($null -eq $release) {
-            $notes = "Automated build of commit $env:GITHUB_SHA.`n`nWindows x64 and Linux x64 packages include the Example CLI and AddressablesTools library.`n`nRecommended: self-contained packages include the .NET runtime. Extract the archive and run Example.exe (Windows) or ./Example (Linux); no .NET installation is required. The smaller framework-dependent packages require the .NET 8 x64 runtime.`n`nRun without arguments for usage. Commands: searchasset and patchcrc."
+            $notes = "Automated build of commit $env:GITHUB_SHA.`n`nWindows x64 and Linux x64 packages include the Example CLI and AddressablesTools library.`n`nRecommended: self-contained packages include the .NET runtime. Extract the archive and run Example.exe (Windows) or ./Example (Linux); no .NET installation is required. The smaller framework-dependent packages require the .NET 8 x64 runtime.`n`nRun without arguments for usage. Commands: searchasset, patchcrc, and patchbundle."
             gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "AddressablesTools $tag" --notes $notes --draft
             if ($LASTEXITCODE -ne 0) { throw 'Could not create the draft release' }
           }

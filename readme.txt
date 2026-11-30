@@ -86,6 +86,15 @@ Official source packages: https://packages.unity.com/com.unity.addressables
 To use the "Example" command line app to...
 
 - patch catalog CRCs, run `Example patchcrc path/to/catalog.json` (replace .json with .bin if your game uses .bin)
+- update one bundle's metadata without overwriting the input:
+  Example patchbundle catalog.json example.bundle --output catalog.patched.json --crc 123456789
+  Use the exact bundle name or internal ID. --hash takes a 32-digit Unity hash;
+  --size takes the size in bytes. Provide one or more metadata options.
+  Use the values from the rebuilt bundle's metadata; CRC is the Unity AssetBundle
+  CRC, not the CRC of the compressed file. For a standalone compact JSON catalog,
+  only the selected extra-data record and any shifted entry offsets are changed.
+  Keep catalog hashes and caches in mind when testing in the game.
+
 - search for assets, run `Example searchasset path/to/catalog.json` and then type the key to search for
 
 ---

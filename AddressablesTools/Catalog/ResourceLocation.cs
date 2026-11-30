@@ -1,4 +1,4 @@
-﻿using AddressablesTools.Binary;
+using AddressablesTools.Binary;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
@@ -9,6 +9,7 @@ namespace AddressablesTools.Catalog
     {
         public string InternalId { get; set; }
         public string ProviderId { get; set; }
+        internal int JsonExtraDataOffset { get; set; } = -1;
         public object DependencyKey { get; set; }
         public List<ResourceLocation> Dependencies { get; set; }
         public object Data { get; set; }

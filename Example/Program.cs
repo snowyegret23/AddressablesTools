@@ -1,7 +1,8 @@
-﻿using AddressablesTools;
+using AddressablesTools;
 using AddressablesTools.Catalog;
 using AddressablesTools.Classes;
 using AssetsTools.NET;
+using System.Globalization;
 
 static void SearchExample(string[] args)
 {
@@ -221,10 +222,140 @@ static void PatchCrcExample(string[] args)
     File.Move(args[1] + ".patched", args[1], true);
 }
 
+static (ContentCatalogData Catalog, CatalogFileType Type, bool FromBundle) ReadCatalog(string path)
+{
+    if (IsUnityFS(path))
+        return (AddressablesCatalogFileParser.FromBundle(path), CatalogFileType.None, true);
+
+    using FileStream input = File.OpenRead(path);
+    return AddressablesCatalogFileParser.GetCatalogFileType(input) switch
+    {
+        CatalogFileType.Json => (AddressablesCatalogFileParser.FromJsonString(File.ReadAllText(path)), CatalogFileType.Json, false),
+        CatalogFileType.Binary => (AddressablesCatalogFileParser.FromBinaryData(File.ReadAllBytes(path)), CatalogFileType.Binary, false),
+        _ => throw new InvalidDataException("Not an Addressables catalog.")
+    };
+}
+
+static IEnumerable<(ResourceLocation Location, AssetBundleRequestOptions Options)> BundleOptions(ContentCatalogData catalog)
+{
+    var pending = new Stack<ResourceLocation>(catalog.Resources.Values.SelectMany(locations => locations));
+    var seen = new HashSet<ResourceLocation>(ReferenceEqualityComparer.Instance);
+    while (pending.TryPop(out var location))
+    {
+        if (!seen.Add(location))
+            continue;
+        if (location.Data is WrappedSerializedObject { Object: AssetBundleRequestOptions options })
+            yield return (location, options);
+        if (location.Dependencies is not null)
+            foreach (var child in location.Dependencies)
+                pending.Push(child);
+    }
+}
+
+static int PatchBundle(string[] args)
+{
+    const string usage = "Usage: patchbundle <catalog> <bundle name or internal ID> --output <new catalog> [--crc <decimal or 0xhex>] [--hash <32 hex digits>] [--size <bytes>]";
+    if (args.Length < 5 || (args.Length - 3) % 2 != 0)
+    {
+        Console.Error.WriteLine(usage);
+        return 2;
+    }
+
+    try
+    {
+        var flags = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (int i = 3; i < args.Length; i += 2)
+        {
+            if (args[i] is not ("--output" or "--crc" or "--hash" or "--size") ||
+                string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("--", StringComparison.Ordinal) ||
+                !flags.TryAdd(args[i], args[i + 1]))
+                throw new ArgumentException($"Invalid or repeated option: {args[i]}.");
+        }
+
+        if (!flags.TryGetValue("--output", out var outputArg) || flags.Count == 1)
+            throw new ArgumentException("--output and at least one metadata field are required.");
+        string input = Path.GetFullPath(args[1]);
+        string output = Path.GetFullPath(outputArg);
+        if (string.Equals(input, output, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+            throw new ArgumentException("The output must be different from the input catalog.");
+        if (File.Exists(output))
+            throw new IOException("The output already exists; choose a new path.");
+
+        uint? crc = null;
+        if (flags.TryGetValue("--crc", out var crcArg))
+        {
+            bool hex = crcArg.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+            if (!uint.TryParse(hex ? crcArg[2..] : crcArg,
+                    hex ? NumberStyles.AllowHexSpecifier : NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+                throw new ArgumentException("--crc must be an unsigned 32-bit number.");
+            crc = value;
+        }
+
+        flags.TryGetValue("--hash", out var hash);
+        if (hash is not null && (hash.Length != 32 || !hash.All(Uri.IsHexDigit)))
+            throw new ArgumentException("--hash must contain exactly 32 hexadecimal digits.");
+
+        long? size = null;
+        if (flags.TryGetValue("--size", out var sizeArg))
+        {
+            if (!long.TryParse(sizeArg, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+                throw new ArgumentException("--size must be a nonnegative byte count.");
+            size = value;
+        }
+
+        var inputCatalog = ReadCatalog(input);
+        var entries = BundleOptions(inputCatalog.Catalog).ToArray();
+        var matches = entries.Where(entry => entry.Location.InternalId == args[2] || entry.Options.BundleName == args[2]).ToArray();
+        if (matches.Length != 1)
+            throw new InvalidDataException(matches.Length == 0 ? "No bundle matches that name or internal ID." :
+                "Multiple bundles match. Use an exact internal ID.");
+        var (location, options) = matches[0];
+        if (entries.Count(entry => ReferenceEquals(entry.Options, options)) != 1)
+            throw new InvalidDataException("The metadata is shared by multiple bundle locations; refusing a single-bundle edit.");
+
+        if (crc is uint newCrc)
+            options.Crc = newCrc;
+        if (hash is not null)
+            options.Hash = hash.ToLowerInvariant();
+        if (size is long newSize)
+            options.BundleSize = newSize;
+
+        string temporary = Path.Combine(Path.GetDirectoryName(output)!, "." + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            if (inputCatalog.FromBundle)
+                AddressablesCatalogFileParser.ToBundle(inputCatalog.Catalog, input, temporary);
+            else if (inputCatalog.Type == CatalogFileType.Json)
+                File.WriteAllText(temporary, AddressablesCatalogFileParser.ToJsonStringWithBundleOptions(inputCatalog.Catalog, location));
+            else
+                File.WriteAllBytes(temporary, AddressablesCatalogFileParser.ToBinaryData(inputCatalog.Catalog));
+            File.Move(temporary, output, overwrite: false);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+                File.Delete(temporary);
+        }
+
+        Console.WriteLine($"Updated {location.InternalId}: CRC=0x{options.Crc:x8}, Hash={options.Hash}, Size={options.BundleSize}");
+        Console.WriteLine($"Saved {output}");
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"patchbundle: {ex.Message}");
+        return 1;
+    }
+}
+
 if (args.Length < 1)
 {
     Console.WriteLine("need args: <mode> <file>");
-    Console.WriteLine("modes: searchasset, patchcrc");
+    Console.WriteLine("modes: searchasset, patchcrc, patchbundle");
+}
+else if (args[0] == "patchbundle")
+{
+    return PatchBundle(args);
 }
 else if (args[0] == "searchasset")
 {
@@ -238,3 +369,5 @@ else
 {
     Console.WriteLine("mode not supported");
 }
+
+return 0;

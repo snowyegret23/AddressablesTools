@@ -1,4 +1,4 @@
-﻿using AddressablesTools.Binary;
+using AddressablesTools.Binary;
 using AddressablesTools.JSON;
 using System;
 using System.Collections.Generic;
@@ -430,6 +430,7 @@ namespace AddressablesTools.Catalog
 
                     var loc = new ResourceLocation();
                     loc.Read(internalId, providerId, dependencyKey, objData, depHash, primaryKey, resourceType);
+                    loc.JsonExtraDataOffset = dataIndex;
                     locations.Add(loc);
                 }
             }

@@ -1,5 +1,6 @@
-﻿using AddressablesTools.Binary;
+using AddressablesTools.Binary;
 using AddressablesTools.Catalog;
+using AddressablesTools.Classes;
 using AddressablesTools.JSON;
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
@@ -228,6 +229,70 @@ namespace AddressablesTools
                     result[name] = updated[match]?.DeepClone();
             }
             return result.ToJsonString(options);
+        }
+
+        /// <summary>Writes a single changed bundle's metadata without rebuilding the compact JSON catalog tables.</summary>
+        public static string ToJsonStringWithBundleOptions(ContentCatalogData catalog, ResourceLocation location)
+        {
+            if (catalog.JsonTemplate == null || catalog.JsonEntrySize < 4 ||
+                location.JsonExtraDataOffset < 0 ||
+                location.Data is not WrappedSerializedObject { Object: AssetBundleRequestOptions options })
+                throw new NotSupportedException("This location does not have editable metadata in a compact JSON catalog.");
+
+            if (!catalog.Resources.Values.Any(locations => locations.Any(candidate => ReferenceEquals(candidate, location))))
+                throw new ArgumentException("The location is not indexed by this catalog.", nameof(location));
+
+            JsonObject result = catalog.JsonTemplate.DeepClone().AsObject();
+            string entriesName = result.Select(pair => pair.Key).Single(name =>
+                string.Equals(name, "m_EntryDataString", StringComparison.OrdinalIgnoreCase));
+            string extraName = result.Select(pair => pair.Key).Single(name =>
+                string.Equals(name, "m_ExtraDataString", StringComparison.OrdinalIgnoreCase));
+            byte[] entries = Convert.FromBase64String((string)result[entriesName]);
+            byte[] extra = Convert.FromBase64String((string)result[extraName]);
+            int start = location.JsonExtraDataOffset;
+            using MemoryStream original = new MemoryStream(extra);
+            using BinaryReader reader = new BinaryReader(original);
+            original.Position = start;
+            if (SerializedObjectDecoder.DecodeV1(reader) is not WrappedSerializedObject { Object: AssetBundleRequestOptions } wrapper)
+                throw new InvalidDataException("Selected extra-data offset does not reference bundle options.");
+            int end = checked((int)original.Position);
+
+            wrapper.Object = options;
+            using MemoryStream encoded = new MemoryStream();
+            using (BinaryWriter writer = new BinaryWriter(encoded, Encoding.UTF8, leaveOpen: true))
+                SerializedObjectDecoder.EncodeV1(writer, wrapper);
+            int delta = checked((int)encoded.Length - (end - start));
+
+            int rowSize = checked(catalog.JsonEntrySize * sizeof(int));
+            if (entries.Length < 4)
+                throw new InvalidDataException("Invalid compact catalog entry table.");
+            int count = BinaryPrimitives.ReadInt32LittleEndian(entries);
+            if (count < 0 || entries.Length != 4 + (long)count * rowSize)
+                throw new InvalidDataException("Invalid compact catalog entry count.");
+            int dataColumn = (catalog.JsonEntrySize >= 5 ? 4 : 3) * sizeof(int);
+            int references = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Span<byte> field = entries.AsSpan(4 + i * rowSize + dataColumn, sizeof(int));
+                int offset = BinaryPrimitives.ReadInt32LittleEndian(field);
+                if (offset == start)
+                    references++;
+                else if (offset > start && offset < end)
+                    throw new InvalidDataException("Another entry points inside the selected metadata record.");
+                else if (delta != 0 && offset >= end)
+                    BinaryPrimitives.WriteInt32LittleEndian(field, checked(offset + delta));
+            }
+            if (references != 1)
+                throw new InvalidDataException("Expected exactly one catalog entry for the selected metadata record.");
+
+            using MemoryStream patched = new MemoryStream(checked(extra.Length + delta));
+            patched.Write(extra.AsSpan(0, start));
+            encoded.WriteTo(patched);
+            patched.Write(extra.AsSpan(end));
+            result[extraName] = Convert.ToBase64String(patched.ToArray());
+            if (delta != 0)
+                result[entriesName] = Convert.ToBase64String(entries);
+            return result.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         }
 
         internal static void ToBundle(ContentCatalogData ccd, AssetsManager manager, BundleFileInstance bundleInst, Stream stream)
