@@ -10,19 +10,44 @@ Unity 없이 Addressables 카탈로그를 읽고 수정합니다. 독립 JSON �
 
 ## 사용법
 
-Windows에서는 `Example.exe`, Linux에서는 `./Example`을 실행합니다. JSON, 바이너리, 번들 카탈로그를 입력할 수 있습니다.
+아래 예시는 PowerShell 기준입니다. Linux에서는 `.\Example.exe` 대신 `./Example`을 실행하세요.
+
+### 에셋을 불러오는 데 필요한 번들 찾기
 
 ```powershell
 .\Example.exe searchasset catalog.json
-.\Example.exe patchbundle catalog.json example.bundle --output catalog.patched.json --crc 123456789
+```
+
+입력창이 뜨면 에셋 키의 일부를 입력하세요. 일치하는 항목과 필요한 번들이 표시됩니다.
+
+### 수정한 번들 하나의 정보를 카탈로그에 반영하기
+
+```powershell
+.\Example.exe patchbundle catalog.json my-fonts.bundle --output catalog.patched.json --crc 123456789
+```
+
+`catalog.json`에서 `my-fonts.bundle` 항목을 찾아 CRC를 바꾸고, 결과를 `catalog.patched.json`에 저장합니다. 원본 카탈로그는 그대로 두고, `my-fonts.bundle` 파일은 열지 않습니다.
+
+예시 숫자 대신 수정한 번들의 Unity AssetBundle CRC를 넣으세요. 해당 항목의 CRC 검사만 끄려면 `--crc 0`을 쓰면 됩니다. `--hash`(16진수 32자리)나 `--size`(바이트)도 지정할 수 있습니다.
+
+### 모든 번들의 CRC 검사 끄기
+
+```powershell
 .\Example.exe patchcrc catalog.json
 ```
 
-- `searchasset`: 에셋 키로 검색하고 필요한 번들을 표시합니다.
-- `patchbundle <카탈로그> <번들 이름 또는 내부 ID>`: 카탈로그에서 번들 항목 하나를 수정해 새 카탈로그를 저장합니다. 두 번째 인자는 수정할 항목을 고르는 데만 쓰이며, 해당 번들 파일은 열거나 수정하지 않습니다. 카탈로그가 `catalog.bundle`에 들어 있다면 첫 번째 인자로 지정하고 출력 확장자도 `.bundle`로 쓰세요. `--crc`(Unity AssetBundle CRC), `--hash`(16진수 32자리), `--size`(바이트) 중 하나 이상을 지정하세요.
-- `patchcrc`: 모든 번들의 CRC를 0으로 바꿉니다. 입력 파일을 교체하고 원본을 `catalog.json.old`로 남깁니다. 기존 `.old` 백업은 덮어씁니다.
+`catalog.json`을 교체하고, 원본은 `catalog.json.old`에 저장합니다. 같은 이름의 백업이 이미 있으면 덮어씁니다.
 
-`--hash`는 개별 번들 항목의 해시를 바꾸는 옵션입니다. 카탈로그의 `.hash` 파일이나 캐시는 갱신하지 않습니다.
+### 바이너리·번들 카탈로그
+
+첫 번째 인자에 실제 카탈로그 파일을 넣고, 출력은 입력과 같은 형식으로 지정하세요.
+
+```powershell
+.\Example.exe patchbundle catalog.bin my-fonts.bundle --output catalog.patched.bin --crc 0
+.\Example.exe patchbundle catalog.bundle my-fonts.bundle --output catalog.patched.bundle --crc 0
+```
+
+`catalog.bundle`은 카탈로그가 들어 있는 파일이고, `my-fonts.bundle`은 수정할 항목의 이름입니다. 이 도구는 카탈로그의 `.hash` 파일이나 캐시는 갱신하지 않습니다.
 
 지원 형식, 제한 사항, 라이브러리 API는 [카탈로그 호환성 문서(영어)](docs/catalog-compatibility.md)를 참고하세요.
 

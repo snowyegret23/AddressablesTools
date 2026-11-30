@@ -10,19 +10,44 @@ Get a [release](https://github.com/snowyegret23/AddressablesTools/releases) for 
 
 ## Usage
 
-Use `Example.exe` on Windows or `./Example` on Linux. The input may be a JSON, binary, or bundled catalog.
+The examples use PowerShell. On Linux, replace `.\Example.exe` with `./Example`.
+
+### Find the bundles an asset needs
 
 ```powershell
 .\Example.exe searchasset catalog.json
-.\Example.exe patchbundle catalog.json example.bundle --output catalog.patched.json --crc 123456789
+```
+
+Enter part of an asset key at the prompt. The tool lists matching entries and their bundle dependencies.
+
+### Update one bundle's entry after editing the bundle
+
+```powershell
+.\Example.exe patchbundle catalog.json my-fonts.bundle --output catalog.patched.json --crc 123456789
+```
+
+This reads `catalog.json`, finds the entry named `my-fonts.bundle`, and writes the updated catalog to `catalog.patched.json`. It does not change the source catalog or open `my-fonts.bundle`.
+
+Replace the example CRC with your bundle's Unity AssetBundle CRC. Use `--crc 0` to disable the CRC check for that entry. You can also set `--hash` (32 hex digits) or `--size` (bytes).
+
+### Disable CRC checks for all bundles
+
+```powershell
 .\Example.exe patchcrc catalog.json
 ```
 
-- `searchasset`: find entries by asset key and show their bundle dependencies.
-- `patchbundle <catalog> <bundle-name-or-internal-id>`: write a new catalog with one bundle entry updated. The second argument selects an entry; the bundle itself is not opened or changed. If the catalog is inside `catalog.bundle`, pass that as the first argument and use a `.bundle` output. Specify one or more of `--crc` (Unity AssetBundle CRC), `--hash` (32 hex digits), and `--size` (bytes).
-- `patchcrc`: set all bundle CRCs to zero. Replaces the input and saves the original as `catalog.json.old`. An existing `.old` backup is overwritten.
+This replaces `catalog.json` and saves the original as `catalog.json.old`. If the backup already exists, it is overwritten.
 
-`--hash` updates a bundle entry, not the catalog's companion `.hash` file. The tool does not update companion hashes or caches.
+### Binary and bundled catalogs
+
+Use your actual catalog as the first argument. For binary or bundled input, keep the same format in the output:
+
+```powershell
+.\Example.exe patchbundle catalog.bin my-fonts.bundle --output catalog.patched.bin --crc 0
+.\Example.exe patchbundle catalog.bundle my-fonts.bundle --output catalog.patched.bundle --crc 0
+```
+
+`catalog.bundle` contains the catalog. `my-fonts.bundle` is only the name of the entry to update. The tool does not update a catalog's companion `.hash` file or cache.
 
 See [catalog compatibility](docs/catalog-compatibility.md) for supported layouts, limits, and the library API.
 
