@@ -32,6 +32,11 @@ jobs:
     - name: Build
       run: dotnet build --configuration Release --no-restore
 
+    - name: Validate catalog metadata
+      run: |
+        dotnet run --project tests/BinaryProviderMetadata --configuration Release
+        python tests/patchbundle.py dotnet Example/bin/Release/net8.0/Example.dll
+
     - name: Upload
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
       with:

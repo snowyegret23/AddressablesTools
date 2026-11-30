@@ -53,6 +53,9 @@ for the original order or true for the later order. Newly constructed v1 catalog
 with no specified order use basic strings, which both implementations can read.
 BinaryHasBuildResultHash and BinaryReverseDynamicStrings expose these settings.
 Binary v3 supports simple assembly names and omitted core-library assembly names.
+The ContentDirectoryAssetData and ProviderLoadRequestOptions binary layouts were
+cross-checked against Addressables 4.2.0 and 5.0.0 and tested with synthetic
+roundtrips. This does not imply full validation on Unity-generated player catalogs.
 Existing binary key/data type identities are retained when saving.
 
 ToBundle preserves JSON/binary payload format, TextAsset name and other assets.
@@ -123,7 +126,7 @@ If you're still confused, maybe check out https://github.com/nesrak1/SeaOfStarsS
 
 ---
 
-The "Example" program contains two tools: searchasset and patchcrc.
+The "Example" program contains searchasset, patchcrc and patchbundle.
 
 The searchasset command takes an argument to the catalog.json or catalog.bundle file. It will then ask you for a string to search for and will display any results that it finds.
 
