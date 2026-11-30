@@ -295,7 +295,8 @@ namespace AddressablesTools
             return result.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         }
 
-        internal static void ToBundle(ContentCatalogData ccd, AssetsManager manager, BundleFileInstance bundleInst, Stream stream)
+        internal static void ToBundle(ContentCatalogData ccd, AssetsManager manager, BundleFileInstance bundleInst, Stream stream,
+            ResourceLocation updatedBundleLocation = null)
         {
             var catalog = FindBundleCatalog(manager, bundleInst);
             using MemoryStream originalStream = new MemoryStream(catalog.Data);
@@ -303,7 +304,9 @@ namespace AddressablesTools
             byte[] catalogBytes = type switch
             {
                 CatalogFileType.Binary => ToBinaryData(ccd),
-                CatalogFileType.Json => Encoding.UTF8.GetBytes(ToJsonString(ccd)),
+                CatalogFileType.Json => Encoding.UTF8.GetBytes(updatedBundleLocation is null
+                    ? ToJsonString(ccd)
+                    : ToJsonStringWithBundleOptions(ccd, updatedBundleLocation)),
                 _ => throw new InvalidDataException("Bundle TextAsset is not an Addressables catalog.")
             };
 
@@ -341,6 +344,17 @@ namespace AddressablesTools
         }
 
         public static void ToBundle(ContentCatalogData ccd, string inPath, string outPath)
+            => WriteBundle(ccd, inPath, outPath, null);
+
+        /// <summary>Writes a targeted bundle metadata edit back into its original catalog bundle.</summary>
+        /// <remarks>Use the same input bundle that supplied the catalog. Compact JSON tables are preserved.</remarks>
+        public static void ToBundleWithBundleOptions(ContentCatalogData ccd, ResourceLocation location, string inPath, string outPath)
+        {
+            ArgumentNullException.ThrowIfNull(location);
+            WriteBundle(ccd, inPath, outPath, location);
+        }
+
+        private static void WriteBundle(ContentCatalogData ccd, string inPath, string outPath, ResourceLocation updatedBundleLocation)
         {
             if (string.Equals(Path.GetFullPath(inPath), Path.GetFullPath(outPath), StringComparison.OrdinalIgnoreCase))
                 throw new ArgumentException("Input and output bundle paths must be different.");
@@ -349,7 +363,7 @@ namespace AddressablesTools
             {
                 BundleFileInstance bundleInst = manager.LoadBundleFile(inPath);
                 using FileStream fs = File.Create(outPath);
-                ToBundle(ccd, manager, bundleInst, fs);
+                ToBundle(ccd, manager, bundleInst, fs, updatedBundleLocation);
             }
             finally { manager.UnloadAll(); }
         }

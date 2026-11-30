@@ -33,6 +33,40 @@ def base(value):
     return base64.b64encode(value).decode("ascii")
 
 
+def align(data, boundary=4):
+    return data + bytes(-len(data) % boundary)
+
+
+def unityfs(json_payload, compressed=False):
+    """One UnityFS block with a sidecar and a two-TextAsset file."""
+    def text_asset(name, body):
+        return align(align(ints(len(name)) + name) + ints(len(body)) + body)
+
+    other = text_asset(b"readme", b"{\"irrelevant\":true}")
+    catalog = text_asset(b"catalog", json_payload)
+    types = struct.pack("<i?H", 49, False, 0xffff) + bytes(16)
+    metadata = b"2020.3.0f1\0" + struct.pack("<i?i", 19, False, 1) + types + ints(2)
+    metadata = align(metadata) + struct.pack("<qIIi", 1, 0, len(other), 0)
+    metadata += struct.pack("<qIIi", 2, len(other), len(catalog), 0) + ints(0, 0) + b"\0"
+    offset = len(align(bytes(20) + metadata, 16))
+    assets = align(struct.pack(">IIII", len(metadata), offset + len(other) + len(catalog), 17, offset)
+                   + bytes(4) + metadata, 16) + other + catalog
+    sidecar = b"keep this bundle member unchanged"
+    data = sidecar + assets
+    if compressed:
+        # A valid LZ4 terminal sequence containing only literals.
+        extra = len(data) - 15
+        block = b"\xf0" + b"\xff" * (extra // 255) + bytes((extra % 255,)) + data
+    else:
+        block = data
+    info = bytes(16) + struct.pack(">IIIHI", 1, len(data), len(block), 2 if compressed else 0, 2)
+    info += struct.pack(">QQI", 0, len(sidecar), 0) + b"sidecar.resource\0"
+    info += struct.pack(">QQI", len(sidecar), len(assets), 4) + b"catalog.assets\0"
+    prefix = b"UnityFS\0" + struct.pack(">I", 6) + b"5.x.x\x002020.3.0f1\0"
+    header = prefix + struct.pack(">QIII", len(prefix) + 20 + len(info) + len(block), len(info), len(info), 0x40)
+    return header + info + block, (sidecar, other)
+
+
 def main(cli):
     first = {"m_BundleName": "a.bundle", "m_Crc": 123456789, "m_BundleSize": 8,
              "m_RedirectLimit": -1, "future": {"arbitrary": [1, 2, 3]}}
@@ -80,6 +114,23 @@ def main(cli):
                                str(bad_out), "--crc", "0"], capture_output=True).returncode != 0
         assert not bad_out.exists()
         print("Targeted legacy JSON metadata regression passed.")
+
+        for compression in ("none", "lz4"):
+            bundle = Path(temp) / f"catalog.{compression}.bundle"
+            patched_bundle = Path(temp) / f"catalog.{compression}.modified.bundle"
+            fixture, untouched = unityfs(before, compressed=compression == "lz4")
+            bundle.write_bytes(fixture)
+            subprocess.run([*cli, "patchbundle", str(bundle), "test/a.bundle", "--output", str(patched_bundle),
+                            "--crc", "0x01", "--hash", "AB" * 16, "--size", "1111111111"], check=True)
+            assert bundle.read_bytes() == fixture
+            patched = patched_bundle.read_bytes()
+            assert all(member in patched for member in untouched)
+            # Inspect the actual payload, including the unused keys and untouched second record.
+            name = ints(7) + b"catalog\0"
+            payload_offset = patched.index(name) + len(name)
+            length = struct.unpack_from("<i", patched, payload_offset)[0]
+            assert json.loads(patched[payload_offset + 4:payload_offset + 4 + length]) == saved
+        print("Targeted UnityFS-wrapped JSON metadata regression passed.")
 
 
 if __name__ == "__main__":

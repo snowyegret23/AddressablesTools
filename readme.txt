@@ -94,9 +94,10 @@ To use the "Example" command line app to...
   Use the exact bundle name or internal ID. --hash takes a 32-digit Unity hash;
   --size takes the size in bytes. Provide one or more metadata options.
   Use the values from the rebuilt bundle's metadata; CRC is the Unity AssetBundle
-  CRC, not the CRC of the compressed file. For a standalone compact JSON catalog,
-  only the selected extra-data record and any shifted entry offsets are changed.
-  Keep catalog hashes and caches in mind when testing in the game.
+  CRC, not the CRC of the compressed file. For a standalone compact JSON catalog
+  or a compact JSON catalog inside a UnityFS bundle, only the selected extra-data
+  record and any shifted entry offsets are changed within the catalog tables.
+  A normal asset bundle with no catalog TextAsset is not a catalog input.
 
 - search for assets, run `Example searchasset path/to/catalog.json` and then type the key to search for
 
@@ -111,6 +112,12 @@ AddressablesCatalogFileParser.FromBinaryData(File.ReadAllBytes("path/to/file.bin
 
 Save with ToJsonString, ToBinaryData or ToBundle, respectively. Prefer writing
 to a new file and validating it before replacing a deployed catalog.
+
+The catalog's companion .hash file is a version marker used to choose between
+the built-in, cached and remote catalogs. It is separate from a bundle entry's
+hash (--hash) and CRC (--crc). When publishing a remote catalog update, deploy
+the matching catalog and hash together. Changing a local catalog does not
+replace a remote catalog that the application selects instead.
 
 From there, you can access the `Resources` dictionary which contains a mapping from an object (usually a string or number) to a list of resource locations.
 Dependencies are populated for both JSON and binary catalogs; JSON locations

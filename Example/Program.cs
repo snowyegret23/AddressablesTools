@@ -324,7 +324,7 @@ static int PatchBundle(string[] args)
         try
         {
             if (inputCatalog.FromBundle)
-                AddressablesCatalogFileParser.ToBundle(inputCatalog.Catalog, input, temporary);
+                AddressablesCatalogFileParser.ToBundleWithBundleOptions(inputCatalog.Catalog, location, input, temporary);
             else if (inputCatalog.Type == CatalogFileType.Json)
                 File.WriteAllText(temporary, AddressablesCatalogFileParser.ToJsonStringWithBundleOptions(inputCatalog.Catalog, location));
             else
