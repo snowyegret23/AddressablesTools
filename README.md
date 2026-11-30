@@ -19,7 +19,7 @@ Use `Example.exe` on Windows or `./Example` on Linux. The input may be a JSON, b
 ```
 
 - `searchasset`: find entries by asset key and show their bundle dependencies.
-- `patchbundle`: update a single bundle entry in a new catalog. Use the exact bundle name or internal ID. Specify one or more of `--crc` (Unity AssetBundle CRC), `--hash` (32 hex digits), and `--size` (bytes).
+- `patchbundle <catalog> <bundle-name-or-internal-id>`: write a new catalog with one bundle entry updated. The second argument selects an entry; the bundle itself is not opened or changed. If the catalog is inside `catalog.bundle`, pass that as the first argument and use a `.bundle` output. Specify one or more of `--crc` (Unity AssetBundle CRC), `--hash` (32 hex digits), and `--size` (bytes).
 - `patchcrc`: set all bundle CRCs to zero. Replaces the input and saves the original as `catalog.json.old`. An existing `.old` backup is overwritten.
 
 `--hash` updates a bundle entry, not the catalog's companion `.hash` file. The tool does not update companion hashes or caches.
