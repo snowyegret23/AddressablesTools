@@ -32,11 +32,11 @@ Unity 없이 Addressables 카탈로그를 읽고 수정합니다. 독립 JSON �
 
 ### 모든 번들의 CRC 검사 끄기
 
-```powershell
-.\Example.exe patchcrc catalog.json
+```text
+.\Example.exe patchcrc <catalog.json|catalog.bin|catalog.bundle>
 ```
 
-`catalog.json`을 교체하고, 원본은 `catalog.json.old`에 저장합니다. 같은 이름의 백업이 이미 있으면 덮어씁니다.
+`< >`와 `|`는 빼고 카탈로그 경로 하나만 입력하세요. `.bundle`은 카탈로그가 들어 있는 UnityFS 번들이어야 합니다. 입력 파일을 교체하고 원본은 파일명 뒤에 `.old`를 붙여 저장합니다. 같은 이름의 백업이 있으면 덮어씁니다.
 
 ### 바이너리·번들 카탈로그
 

@@ -32,11 +32,11 @@ Replace the example CRC with your bundle's Unity AssetBundle CRC. Use `--crc 0` 
 
 ### Disable CRC checks for all bundles
 
-```powershell
-.\Example.exe patchcrc catalog.json
+```text
+.\Example.exe patchcrc <catalog.json|catalog.bin|catalog.bundle>
 ```
 
-This replaces `catalog.json` and saves the original as `catalog.json.old`. If the backup already exists, it is overwritten.
+Pass one catalog path, without the angle brackets or pipes. For `.bundle`, use a UnityFS bundle containing a catalog. The command replaces the input and saves the original as `<input>.old`, overwriting any existing backup at that path.
 
 ### Binary and bundled catalogs
 
