@@ -22,6 +22,8 @@ namespace AddressablesTools.Catalog
         private const string STRING_MATCHNAME = "mscorlib; " + STRING_TYPENAME;
         private const string HASH128_MATCHNAME = "UnityEngine.CoreModule; " + HASH128_TYPENAME;
         private const string ABRO_MATCHNAME = "Unity.ResourceManager; " + ABRO_TYPENAME;
+        private const string CONTENT_DIRECTORY_MATCHNAME = "Unity.ResourceManager; UnityEngine.ResourceManagement.ResourceProviders.ContentDirectoryAssetData";
+        private const string PROVIDER_LOAD_MATCHNAME = "Unity.ResourceManager; UnityEngine.ResourceManagement.ResourceProviders.ProviderLoadRequestOptions";
 
         private const string INT_V3_MATCHNAME = INT_TYPENAME;
         private const string LONG_V3_MATCHNAME = LONG_TYPENAME;
@@ -225,6 +227,14 @@ namespace AddressablesTools.Catalog
 
                     return new WrappedSerializedObject(serializedType, obj);
                 }
+
+                case CONTENT_DIRECTORY_MATCHNAME when version == 3:
+                    return isDefaultObject ? null : new WrappedSerializedObject(serializedType,
+                        reader.ReadCustom(objectOffset, () => ContentDirectoryAssetData.ReadBinary(reader, objectOffset)));
+
+                case PROVIDER_LOAD_MATCHNAME when version == 3:
+                    return isDefaultObject ? null : new WrappedSerializedObject(serializedType,
+                        reader.ReadCustom(objectOffset, () => ProviderLoadRequestOptions.ReadBinary(reader, objectOffset)));
 
                 default:
                 {
@@ -473,6 +483,14 @@ namespace AddressablesTools.Catalog
                             objectOffset = abro.WriteBinary(writer);
                             break;
                         }
+                        case CONTENT_DIRECTORY_MATCHNAME when version == 3:
+                            objectOffset = ((ContentDirectoryAssetData)wso.Object).WriteBinary(writer);
+                            break;
+
+                        case PROVIDER_LOAD_MATCHNAME when version == 3:
+                            objectOffset = ((ProviderLoadRequestOptions)wso.Object).WriteBinary(writer);
+                            break;
+
                         default:
                         {
                             throw new Exception($"Serialized type {wso.Type.AssemblyName}; {wso.Type.ClassName} not supported");
