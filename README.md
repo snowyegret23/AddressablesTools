@@ -1,4 +1,4 @@
-[한국어](README_ko.md) | **English**
+**English** | [한국어](README_ko.md)
 
 # AddressablesTools
 
@@ -15,12 +15,19 @@ Use `Example.exe` on Windows or `./Example` on Linux. The input may be a JSON, b
 ```powershell
 .\Example.exe searchasset catalog.json
 .\Example.exe patchbundle catalog.json example.bundle --output catalog.patched.json --crc 123456789
+.\Example.exe patchcrc catalog.json
 ```
 
 - `searchasset`: find entries by asset key and show their bundle dependencies.
 - `patchbundle`: update a single bundle entry in a new catalog. Use the exact bundle name or internal ID. Specify one or more of `--crc` (Unity AssetBundle CRC), `--hash` (32 hex digits), and `--size` (bytes).
-- `patchcrc`: set all bundle CRCs to zero. Replaces the input and saves the original as `.old`.
+- `patchcrc`: set all bundle CRCs to zero. Replaces the input and saves the original as `catalog.json.old`. An existing `.old` backup is overwritten.
 
 `--hash` updates a bundle entry, not the catalog's companion `.hash` file. The tool does not update companion hashes or caches.
 
 See [catalog compatibility](docs/catalog-compatibility.md) for supported layouts, limits, and the library API.
+
+## Disclaimer
+
+This project is not sponsored by or affiliated with Unity Technologies or its affiliates. Unity is a trademark or registered trademark of Unity Technologies or its affiliates in the U.S. and elsewhere.
+
+The software is provided as is, without warranty. To the extent permitted by applicable law, you use it at your own risk and are responsible for how you use it and the resulting outcomes.

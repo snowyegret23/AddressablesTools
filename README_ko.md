@@ -1,4 +1,4 @@
-**한국어** | [English](README.md)
+[English](README.md) | **한국어**
 
 # AddressablesTools
 
@@ -15,12 +15,19 @@ Windows에서는 `Example.exe`, Linux에서는 `./Example`을 실행합니다. J
 ```powershell
 .\Example.exe searchasset catalog.json
 .\Example.exe patchbundle catalog.json example.bundle --output catalog.patched.json --crc 123456789
+.\Example.exe patchcrc catalog.json
 ```
 
 - `searchasset`: 에셋 키로 검색하고 필요한 번들을 표시합니다.
 - `patchbundle`: 지정한 번들 항목 하나를 수정해 새 카탈로그에 저장합니다. 정확한 번들 이름이나 내부 ID를 사용하고, `--crc`(Unity AssetBundle CRC), `--hash`(16진수 32자리), `--size`(바이트) 중 하나 이상을 지정하세요.
-- `patchcrc`: 모든 번들의 CRC를 0으로 바꿉니다. 입력 파일을 교체하고 원본은 `.old`로 남깁니다.
+- `patchcrc`: 모든 번들의 CRC를 0으로 바꿉니다. 입력 파일을 교체하고 원본을 `catalog.json.old`로 남깁니다. 기존 `.old` 백업은 덮어씁니다.
 
 `--hash`는 개별 번들 항목의 해시를 바꾸는 옵션입니다. 카탈로그의 `.hash` 파일이나 캐시는 갱신하지 않습니다.
 
 지원 형식, 제한 사항, 라이브러리 API는 [카탈로그 호환성 문서(영어)](docs/catalog-compatibility.md)를 참고하세요.
+
+## 면책 및 상표 고지
+
+이 프로젝트는 Unity Technologies 또는 그 계열사의 후원을 받지 않으며, 이들과 제휴 관계가 없습니다. Unity는 미국 및 기타 지역에서 Unity Technologies 또는 그 계열사의 상표 또는 등록상표입니다.
+
+이 소프트웨어는 보증 없이 있는 그대로 제공됩니다. 관계 법령이 허용하는 범위에서 사용자는 소프트웨어를 본인의 책임으로 사용하며, 사용 방법과 그 결과에 대한 책임을 집니다.
