@@ -1,30 +1,10 @@
-A Unityless way to read and write addressables.
-
-Work in progress.
-
-Downloads:
-
-- https://github.com/snowyegret23/AddressablesTools/releases
-
-Each push to master publishes a release tagged with the first 12 characters of
-the triggering commit hash, after Windows x64 and Linux x64 builds and CLI smoke
-tests pass. The "Release commit" workflow can also be run manually on master.
-Already published releases are left unchanged when a workflow is rerun.
-
-Both platforms provide framework-dependent and self-contained .NET 8 packages.
-Choose self-contained to run without installing .NET. Extract the entire archive
-and run Example.exe on Windows or ./Example on Linux. Framework-dependent builds
-require the .NET 8 x64 runtime. Every package also includes AddressablesTools.dll
-and its dependencies. Linux packages use tar.gz to preserve executable permissions.
-
-Upstream NuGet package: https://www.nuget.org/packages/AssetsTools.NET.Addressables
-
-Supported catalog formats:
+# Catalog compatibility
 
 The following layouts were checked against all 152 package versions available
 from Unity's package registry on 2026-09-06 (0.0.8-preview through 4.0.1).
 Package versions and binary catalog header versions are different numbers.
 
+```
 Format / package family                         Read       Write
 ResourceLocationList, 0.0.8-0.0.22 previews       Yes        Existing locations
 JSON, 3 integers per entry, 0.0.26-0.0.27         Yes        Yes
@@ -38,6 +18,7 @@ Binary v2, 28-byte header, 2.0.3-2.0.6            Yes        Yes
 Binary v2, 32-byte header, 2.0.8-3.1.0            Yes        Yes
 Binary v3, 32-byte header, 4.0.0-4.0.1            Yes        Yes
 UnityFS bundle containing one catalog TextAsset  Yes        Yes
+```
 
 JSON field casing, entry layout, legacy object tags, old primary-key tables,
 compact internal-ID prefixes and unknown top-level fields are preserved.
@@ -84,31 +65,11 @@ that every package version was tested inside a Unity Editor or game player.
 
 Official source packages: https://packages.unity.com/com.unity.addressables
 
----
+## Library API
 
-To use the "Example" command line app to...
-
-- patch catalog CRCs, run `Example patchcrc path/to/catalog.json` (replace .json with .bin if your game uses .bin)
-- update one bundle's metadata without overwriting the input:
-  Example patchbundle catalog.json example.bundle --output catalog.patched.json --crc 123456789
-  Use the exact bundle name or internal ID. --hash takes a 32-digit Unity hash;
-  --size takes the size in bytes. Provide one or more metadata options.
-  Use the values from the rebuilt bundle's metadata; CRC is the Unity AssetBundle
-  CRC, not the CRC of the compressed file. For a standalone compact JSON catalog
-  or a compact JSON catalog inside a UnityFS bundle, only the selected extra-data
-  record and any shifted entry offsets are changed within the catalog tables.
-  A normal asset bundle with no catalog TextAsset is not a catalog input.
-
-- search for assets, run `Example searchasset path/to/catalog.json` and then type the key to search for
-
----
-
-Using AddressablesTools is simple. Use either
-AddressablesCatalogFileParser.FromBundle("path/to/file.bundle");
-or
-AddressablesCatalogFileParser.FromJsonString(File.ReadAllText("path/to/file.json"));
-or
-AddressablesCatalogFileParser.FromBinaryData(File.ReadAllBytes("path/to/file.bin"));
+- `AddressablesCatalogFileParser.FromBundle(path)`
+- `AddressablesCatalogFileParser.FromJsonString(json)`
+- `AddressablesCatalogFileParser.FromBinaryData(bytes)`
 
 Save with ToJsonString, ToBinaryData or ToBundle, respectively. Prefer writing
 to a new file and validating it before replacing a deployed catalog.
@@ -126,19 +87,5 @@ also retain DependencyKey. Shared locations remain shared after binary loading.
 In the `searchasset` example below, we can look up an asset string and find all of the bundles that are needed to load it. To do so, we find all keys that contain the substring we're searching for and that have resource locations with a `ProviderId` of `BundledAssetProvider`. After that, we can look up the `Dependency` id back into the `Resources` dictionary to find all of the necessary bundles. In this list, the first item is always the bundle that contains the asset, and all other bundles are dependencies needed by the first bundle.
 
 This can be useful if you want to know what bundles you need to load in order to load an asset in a tool without having to load every bundle in the game.
-
----
-
-If you're still confused, maybe check out https://github.com/nesrak1/SeaOfStarsSpriteExtractor for a more "real-life" example.
-
----
-
-The "Example" program contains searchasset, patchcrc and patchbundle.
-
-The searchasset command takes an argument to the catalog.json or catalog.bundle file. It will then ask you for a string to search for and will display any results that it finds.
-
-The patchcrc command also takes an argument to catalog.json or catalog.bundle. It sets the m_Crc of all entries to 0, effectively disabling all CRC checks.
-
----
 
 This software is not sponsored by or affiliated with Unity Technologies or its affiliates. "Unity" is a registered trademark of Unity Technologies or its affiliates in the U.S. and elsewhere.

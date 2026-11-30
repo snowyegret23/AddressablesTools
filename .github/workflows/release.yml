@@ -66,7 +66,8 @@ jobs:
             if ($package.SelfContained -eq 'true' -and -not (Test-Path -LiteralPath (Join-Path $publishDir $runtimeLibrary))) {
               throw "The self-contained package is missing the .NET runtime: $name"
             }
-            Copy-Item -LiteralPath readme.txt -Destination $publishDir
+            Copy-Item -LiteralPath README.md, README_ko.md -Destination $publishDir
+            Copy-Item -LiteralPath docs -Destination $publishDir -Recurse
             if ($IsWindows) {
               $archive = Join-Path $env:RELEASE_DIR "AddressablesTools-$tag-$name.zip"
               Compress-Archive -Path "$publishDir/*" -DestinationPath $archive -CompressionLevel Optimal
